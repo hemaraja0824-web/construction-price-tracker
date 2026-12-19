@@ -1,6 +1,6 @@
 export const firebaseConfig = Object.freeze({
-  apiKey: "AIzaSyByVVB5alo_LT7U4XrJyg6pDKepzrQGtR4s",
+  apiKey: "AIzaSyBvVB5alo_LT7U4XrJyGpDKepzrQGtRz4s",
   authDomain: "construction-price-tracker.firebaseapp.com",
   projectId: "construction-price-tracker",
-  appId: "1:997150373489:web:d6a94c1773bb916eb1cdd0"
+  appId: "1:997150373489:web:0951d637e6d4752cb1cdd0"
 });
