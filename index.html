@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101815">
+  <title>Groundwork — Construction Price Tracker</title>
+  <meta name="description" content="A construction material price tracker dashboard prototype with an interactive 3D jobsite and estimating tools.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211d;
+      --muted: #748078;
+      --line: #e8ece8;
+      --paper: #fff;
+      --canvas: #f5f7f4;
+      --green: #245c43;
+      --green-dark: #183b2c;
+      --green-pale: #eaf3ed;
+      --lime: #d3ef74;
+      --amber: #e7a53b;
+      --red: #c75548;
+      --shadow: 0 12px 32px rgba(27, 45, 35, .055);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "DM Sans", sans-serif; font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 246px; flex: 0 0 246px; background: #101815; color: #dce5df; min-height: 100vh; padding: 25px 16px 18px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px; margin-bottom: 36px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--lime); display: grid; place-items: center; color: #1c3325; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font: 800 17px Manrope, sans-serif; letter-spacing: -.7px; color: #fff; }
+    .brand-name span { color: var(--lime); }
+    .workspace-label { padding: 0 12px; margin: 0 0 11px; color: #728078; font-weight: 700; font-size: 10px; letter-spacing: 1.15px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link { display: flex; align-items: center; gap: 12px; height: 43px; padding: 0 12px; border-radius: 10px; color: #9eaaa2; font-weight: 600; transition: .18s ease; }
+    .nav-link:hover, .nav-link.active { background: #202c26; color: #fff; }
+    .nav-link.active { box-shadow: inset 3px 0 var(--lime); }
+    .nav-link svg { width: 17px; height: 17px; opacity: .9; }
+    .nav-tag { margin-left: auto; font-size: 10px; color: var(--lime); background: #344333; border-radius: 20px; padding: 3px 7px; }
+    .sidebar-spacer { flex: 1; }
+    .project-card { margin: 20px 4px 18px; padding: 14px; border: 1px solid #2a3931; background: #17221c; border-radius: 12px; }
+    .project-card .eyebrow { color: #83938a; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; font-weight: 700; }
+    .project-card strong { display: block; color: #f4f7f3; font: 700 13px Manrope, sans-serif; margin: 7px 0 10px; }
+    .project-progress { height: 5px; border-radius: 9px; background: #344239; overflow: hidden; }
+    .project-progress span { height: 100%; width: 62%; display: block; border-radius: inherit; background: var(--lime); }
+    .project-foot { display: flex; justify-content: space-between; color: #99a59d; font-size: 10px; margin-top: 8px; }
+    .profile { border-top: 1px solid #26332c; padding: 16px 7px 0; display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 34px; border-radius: 50%; background: #d6e7d8; color: #254934; font-weight: 800; font-size: 11px; }
+    .profile-copy { min-width: 0; }
+    .profile-copy strong { display: block; font-size: 12px; color: #f0f3ef; }
+    .profile-copy span { color: #8c9990; font-size: 10px; }
+    .profile button { margin-left: auto; border: 0; color: #aab5ad; background: none; padding: 6px; }
+    .main { min-width: 0; flex: 1; }
+    .topbar { height: 72px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); }
+    .crumbs { display: flex; align-items: center; gap: 10px; color: #87918a; font-size: 12px; }
+    .crumbs strong { color: var(--ink); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .top-date { color: #78827b; font-size: 11px; margin-right: 7px; }
+    .icon-button { border: 1px solid var(--line); background: white; width: 37px; height: 37px; border-radius: 10px; display: grid; place-items: center; color: #5d6860; position: relative; }
+    .icon-button svg { width: 17px; height: 17px; }
+    .notify-dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #e06b50; right: 8px; top: 8px; border: 1px solid #fff; }
+    .primary-button { background: var(--green); border: 1px solid var(--green); color: white; border-radius: 9px; padding: 10px 14px; font-size: 11px; font-weight: 700; transition: background .15s, transform .15s; }
+    .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .subtle-button { background: white; border: 1px solid var(--line); color: #46534a; border-radius: 9px; padding: 9px 12px; font-size: 11px; font-weight: 700; }
+    .content { max-width: 1540px; padding: 29px 34px 46px; margin: auto; }
+    .welcome-row { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; margin-bottom: 23px; }
+    .welcome-row h1 { margin: 0 0 6px; font: 800 25px Manrope, sans-serif; letter-spacing: -.9px; }
+    .welcome-row p { margin: 0; color: var(--muted); font-size: 12px; }
+    .welcome-row p strong { color: #47574d; }
+    .welcome-actions { display: flex; gap: 9px; }
+    .period-select { border: 1px solid var(--line); background: #fff; border-radius: 9px; color: #59645d; padding: 9px 29px 9px 11px; font-size: 11px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .stat-card, .panel { background: var(--paper); border: 1px solid #edf0ed; box-shadow: var(--shadow); border-radius: var(--radius); }
+    .stat-card { min-height: 126px; padding: 17px 18px; position: relative; overflow: hidden; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: #748078; font-size: 11px; font-weight: 600; }
+    .stat-icon { height: 30px; width: 30px; display: grid; place-items: center; border-radius: 9px; background: #f0f5f0; color: var(--green); }
+    .stat-icon svg { width: 15px; height: 15px; }
+    .stat-value { display: flex; align-items: baseline; gap: 9px; margin: 10px 0 5px; font: 800 23px Manrope, sans-serif; letter-spacing: -.8px; }
+    .trend { font: 700 10px "DM Sans", sans-serif; letter-spacing: 0; }
+    .trend.up { color: var(--red); }
+    .trend.down { color: #42885e; }
+    .stat-note { color: #a0a9a2; font-size: 10px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(290px, .92fr); gap: 15px; margin-bottom: 16px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 19px 20px 14px; }
+    .panel-heading h2 { font: 800 14px Manrope, sans-serif; margin: 0 0 4px; letter-spacing: -.2px; }
+    .panel-heading p { color: #89938c; font-size: 10px; margin: 0; }
+    .live-pill { display: inline-flex; gap: 6px; align-items: center; color: #66746a; background: #f1f5f0; border-radius: 20px; padding: 6px 9px; font-size: 9px; font-weight: 700; }
+    .live-pill i { width: 6px; height: 6px; background: #66a06f; border-radius: 50%; display: inline-block; }
+    .model-panel { overflow: hidden; }
+    .model-scene { height: 322px; position: relative; overflow: hidden; background: radial-gradient(ellipse at 47% 47%, #e8eee8 0%, #dfe8df 45%, #d3dfd6 100%); }
+    #site-model { display: block; width: 100%; height: 100%; outline: none; }
+    .model-overlay { position: absolute; inset: 0; pointer-events: none; }
+    .model-tag { position: absolute; left: 18px; top: 16px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.72); background: rgba(255,255,255,.78); backdrop-filter: blur(9px); border-radius: 9px; color: #45554a; font-size: 9px; font-weight: 700; }
+    .model-tag span { color: #8b978f; font-weight: 500; margin-left: 5px; }
+    .model-callout { position: absolute; right: 15px; top: 17px; width: 145px; border: 1px solid rgba(255,255,255,.76); border-radius: 10px; padding: 10px 11px; background: rgba(255,255,255,.8); backdrop-filter: blur(8px); }
+    .model-callout small { display: block; color: #86928a; font-size: 8px; margin-bottom: 5px; }
+    .model-callout strong { font: 800 13px Manrope, sans-serif; }
+    .model-callout em { display: block; color: #5c9369; font-size: 9px; font-style: normal; margin-top: 4px; }
+    .model-controls { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; background: rgba(255,255,255,.84); border: 1px solid rgba(255,255,255,.8); border-radius: 10px; box-shadow: 0 4px 16px rgba(36,60,44,.1); pointer-events: auto; }
+    .model-controls button { border: 0; border-radius: 7px; background: transparent; color: #526055; height: 28px; min-width: 30px; font-size: 10px; font-weight: 700; }
+    .model-controls button:hover, .model-controls button.selected { background: #eaf2eb; color: var(--green); }
+    .model-controls svg { width: 14px; height: 14px; vertical-align: middle; }
+    .model-foot { display: flex; justify-content: space-between; padding: 11px 19px; color: #839087; font-size: 9px; }
+    .model-foot strong { color: #526056; }
+    .side-stack { display: grid; gap: 15px; grid-template-rows: 1.1fr .9fr; }
+    .spend-panel { padding-bottom: 14px; }
+    .spend-summary { padding: 0 20px 10px; }
+    .spend-total { font: 800 25px Manrope, sans-serif; letter-spacing: -.7px; }
+    .spend-total span { font-size: 11px; color: #77827a; font-weight: 500; letter-spacing: 0; margin-left: 5px; }
+    .spend-chart { height: 74px; padding: 0 17px; }
+    .spend-chart canvas { width: 100%; height: 100%; display: block; }
+    .spend-legend { padding: 5px 20px 0; display: flex; justify-content: space-between; color: #9aa39d; font-size: 9px; }
+    .supply-alert { display: flex; align-items: flex-start; gap: 12px; margin: 0 17px 16px; border-radius: 12px; padding: 13px; background: #f8f6ee; border: 1px solid #f1ead6; }
+    .alert-icon { width: 29px; height: 29px; flex: 0 0 29px; border-radius: 8px; background: #f0e5c4; color: #9a702c; display: grid; place-items: center; }
+    .alert-icon svg { width: 15px; height: 15px; }
+    .supply-alert strong { display: block; font-size: 10px; margin-bottom: 3px; }
+    .supply-alert p { margin: 0; color: #81847b; font-size: 9px; line-height: 1.5; }
+    .alert-link { display: block; margin-top: 6px; color: #775c2d; font-size: 9px; font-weight: 700; }
+    .section-panel { margin-bottom: 16px; overflow: hidden; }
+    .section-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 20px 15px; }
+    .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .search-box { position: relative; }
+    .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: #929d95; }
+    .search-box input { width: 210px; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px 0 31px; font-size: 10px; outline: none; color: var(--ink); }
+    .search-box input:focus, .estimator-input:focus, .supplier-filter:focus { border-color: #82a68c; box-shadow: 0 0 0 3px rgba(62,115,77,.1); }
+    .filter-select, .supplier-filter { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #606c63; padding: 0 26px 0 10px; font-size: 10px; }
+    .compare-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 740px; }
+    thead { background: #f8faf8; }
+    th { height: 37px; color: #8b968e; font-size: 9px; font-weight: 700; text-align: left; letter-spacing: .25px; padding: 0 12px; }
+    td { padding: 11px 12px; border-top: 1px solid #f0f2f0; color: #5a665e; font-size: 10px; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 20px; }
+    .material-name { display: flex; gap: 9px; align-items: center; color: #29352d; font-weight: 700; }
+    .material-icon { width: 29px; height: 29px; flex: 0 0 29px; display: grid; place-items: center; border-radius: 8px; background: #eef3ef; color: #527760; font-size: 14px; }
+    .material-name small { display: block; color: #9ba49d; font-weight: 500; font-size: 8px; margin-top: 3px; }
+    .price { color: #26342a; font-weight: 800; font: 700 11px Manrope, sans-serif; }
+    .change { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 700; }
+    .change.positive { color: #4a8d61; }
+    .change.negative { color: #c75c50; }
+    .supplier-name { color: #617067; }
+    .stock-badge { border-radius: 20px; padding: 4px 7px; font-size: 8px; font-weight: 700; }
+    .stock-badge.good { background: #ecf5ed; color: #438152; }
+    .stock-badge.limited { background: #fbf3e4; color: #a67628; }
+    .check-cell input { accent-color: var(--green); cursor: pointer; }
+    .table-footer { display: flex; justify-content: space-between; padding: 12px 20px; color: #929b94; font-size: 9px; border-top: 1px solid #f0f2f0; }
+    .table-footer strong { color: #536258; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 15px; margin-bottom: 16px; }
+    .estimator-body { padding: 0 20px 19px; }
+    .estimator-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field label { display: block; margin: 0 0 5px; color: #758078; font-size: 9px; font-weight: 600; }
+    .estimator-input { width: 100%; height: 35px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; outline: none; font-size: 10px; color: #344238; }
+    .estimate-result { background: #f2f6f1; padding: 13px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+    .estimate-result small { display: block; font-size: 9px; color: #78867b; margin-bottom: 4px; }
+    .estimate-result strong { font: 800 21px Manrope, sans-serif; letter-spacing: -.6px; }
+    .estimate-result .result-note { text-align: right; color: #7d8c80; font-size: 9px; line-height: 1.5; }
+    .estimate-result .result-note strong { font: 700 10px "DM Sans", sans-serif; color: #43694c; }
+    .estimate-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 11px; }
+    .estimate-actions button { padding: 8px 11px; font-size: 9px; }
+    .history-panel { padding-bottom: 12px; }
+    .history-tools { display: flex; gap: 5px; }
+    .history-tools button { border: 1px solid transparent; background: transparent; color: #89938c; border-radius: 6px; padding: 5px 8px; font-size: 9px; }
+    .history-tools button.active { background: #edf4ee; color: #3a714b; border-color: #e2eee4; font-weight: 700; }
+    .history-chart { height: 158px; padding: 0 16px; }
+    .history-chart canvas { display: block; width: 100%; height: 100%; }
+    .history-key { display: flex; gap: 14px; padding: 2px 21px 0; color: #879189; font-size: 9px; }
+    .key-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; margin-right: 5px; }
+    .suppliers-panel { margin-bottom: 16px; }
+    .supplier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; padding: 0 20px 19px; }
+    .supplier-card { border: 1px solid #edf0ed; border-radius: 11px; padding: 13px; display: flex; align-items: flex-start; gap: 10px; }
+    .supplier-logo { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 9px; background: #edf4ef; color: #3d7050; font: 800 11px Manrope, sans-serif; }
+    .supplier-card h3 { margin: 1px 0 4px; font: 700 11px Manrope, sans-serif; }
+    .supplier-card p { margin: 0; color: #89948c; font-size: 9px; line-height: 1.5; }
+    .supplier-meta { margin-top: 8px; display: flex; gap: 7px; align-items: center; color: #708077; font-size: 8px; }
+    .supplier-meta .rating { color: #a77931; font-weight: 700; }
+    .supplier-empty { padding: 5px 20px 19px; color: #879189; font-size: 11px; }
+    .disclaimer { text-align: center; color: #9ba49d; font-size: 9px; padding: 8px 0 0; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(14,22,17,.47); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(520px, 100%); max-height: min(80vh, 700px); overflow: auto; background: #fff; border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 21px 22px 15px; border-bottom: 1px solid var(--line); }
+    .modal-header h2 { margin: 0 0 4px; font: 800 16px Manrope, sans-serif; }
+    .modal-header p { color: #859087; font-size: 10px; margin: 0; }
+    .close-button { border: 0; background: #f2f5f2; color: #68746b; width: 29px; height: 29px; border-radius: 8px; font-size: 17px; line-height: 1; }
+    .modal-content { padding: 17px 22px 21px; }
+    .compare-row { display: grid; grid-template-columns: 1fr 90px 90px; gap: 10px; align-items: center; border-bottom: 1px solid #eff2ef; padding: 10px 0; font-size: 10px; }
+    .compare-row.header { color: #89948c; font-weight: 700; padding-top: 2px; }
+    .compare-row strong { color: #344238; }
+    .compare-best { color: #428353; font-weight: 700; }
+    .login-form { display: grid; gap: 11px; }
+    .login-form .primary-button { width: 100%; margin-top: 4px; }
+    .login-note { color: #9aa39d; font-size: 9px; text-align: center; margin: 10px 0 0; }
+    .admin-list { display: grid; gap: 9px; }
+    .admin-item { border: 1px solid var(--line); border-radius: 10px; padding: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .admin-item strong { display: block; font-size: 10px; }
+    .admin-item span { display: block; color: #8d9890; font-size: 9px; margin-top: 3px; }
+    .admin-item button { background: white; color: #456a4d; border: 1px solid #dfe9e1; border-radius: 7px; font-weight: 700; padding: 6px 8px; font-size: 9px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 70; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; border-radius: 9px; padding: 11px 15px; color: white; background: #1c3426; box-shadow: 0 8px 26px rgba(10,30,18,.25); font-size: 11px; transition: .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .mobile-menu { display: none; }
+    @media (max-width: 1100px) {
+      .sidebar { width: 214px; flex-basis: 214px; }
+      .content { padding-left: 22px; padding-right: 22px; }
+      .topbar { padding: 0 22px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(260px, .9fr); }
+      .supplier-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 790px) {
+      .sidebar { width: 66px; flex-basis: 66px; padding: 20px 9px; align-items: center; }
+      .brand { padding: 0; margin-bottom: 30px; }
+      .brand-name, .workspace-label, .nav-link span, .nav-tag, .project-card, .profile-copy, .profile button { display: none; }
+      .nav-list { width: 100%; }
+      .nav-link { justify-content: center; padding: 0; }
+      .nav-link.active { box-shadow: inset 0 -3px var(--lime); }
+      .profile { padding: 14px 0 0; justify-content: center; width: 100%; }
+      .dashboard-grid, .lower-grid { grid-template-columns: 1fr; }
+      .side-stack { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .topbar { height: 62px; padding: 0 16px; }
+      .content { padding: 22px 16px 35px; }
+      .top-date { display: none; }
+      .welcome-row h1 { font-size: 22px; }
+    }
+    @media (max-width: 540px) {
+      .sidebar { width: 54px; flex-basis: 54px; padding-left: 6px; padding-right: 6px; }
+      .brand-mark { width: 31px; height: 31px; }
+      .top-actions { gap: 6px; }
+      .top-actions .primary-button { padding: 9px 10px; font-size: 10px; }
+      .crumbs { font-size: 10px; gap: 6px; }
+      .welcome-row { align-items: flex-start; flex-direction: column; }
+      .welcome-actions { width: 100%; }
+      .welcome-actions > * { flex: 1; }
+      .stats-grid { gap: 9px; }
+      .stat-card { padding: 13px; min-height: 116px; }
+      .stat-value { font-size: 20px; }
+      .dashboard-grid { gap: 10px; }
+      .side-stack { grid-template-columns: 1fr; }
+      .model-scene { height: 270px; }
+      .model-callout { width: 123px; right: 9px; top: 9px; }
+      .model-tag { left: 9px; top: 9px; }
+      .panel-heading { padding: 16px 15px 12px; }
+      .section-toolbar { align-items: flex-start; flex-direction: column; padding: 0 15px 13px; }
+      .filters { width: 100%; }
+      .search-box, .search-box input { width: 100%; }
+      .supplier-grid { grid-template-columns: 1fr; padding: 0 15px 15px; }
+      .estimator-body { padding-left: 15px; padding-right: 15px; }
+      .history-chart { height: 145px; }
+      .disclaimer { line-height: 1.6; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="Groundwork home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9l8-5 8 5v10h-6v-6h-4v6H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-name">ground<span>work</span></span>
+      </a>
+      <p class="workspace-label">Workspace</p>
+      <nav class="nav-list">
+        <a class="nav-link active" href="#overview" title="Overview">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="11" width="7" height="10" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="14" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg><span>Overview</span>
+        </a>
+        <a class="nav-link" href="#materials" title="Materials">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.7v8.6L12 21l-8.5-4.7V7.7L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.8 7.8 8.2 4.7 8.2-4.7M12 12.5V21" stroke="currentColor" stroke-width="1.7"/></svg><span>Material prices</span>
+        </a>
+        <a class="nav-link" href="#estimator" title="Cost estimator">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Cost estimator</span><span class="nav-tag">BETA</span>
+        </a>
+        <a class="nav-link" href="#suppliers" title="Suppliers">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 20V9l9-6 9 6v11h-6v-6H9v6H3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 10h.01M12 10h.01M17 10h.01M3 20h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Suppliers</span>
+        </a>
+        <a class="nav-link" href="#history" title="Price history">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Price history</span>
+        </a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="project-card">
+        <div class="eyebrow">Current project</div>
+        <strong>Oakview Residences</strong>
+        <div class="project-progress"><span></span></div>
+        <div class="project-foot"><span>Overall progress</span><b>62%</b></div>
+      </div>
+      <div class="profile">
+        <div class="avatar">JD</div>
+        <div class="profile-copy"><strong>Jordan Davis</strong><span>Project manager</span></div>
+        <button type="button" class="admin-open" title="Open admin panel" aria-label="Open admin panel">···</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>Projects</span><span>/</span><strong>Oakview Residences</strong></div>
+        <div class="top-actions">
+          <span class="top-date">Thursday, December 19, 2026</span>
+          <button type="button" class="icon-button" id="notification-button" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="notify-dot"></i>
+          </button>
+          <button type="button" class="primary-button" id="login-open">Sign in</button>
+        </div>
+      </header>
+      <div class="content" id="overview">
+        <section class="welcome-row">
+          <div>
+            <h1>Good morning, Jordan <span aria-hidden="true">☀</span></h1>
+            <p>Here’s your project pulse for <strong>Oakview Residences</strong>.</p>
+          </div>
+          <div class="welcome-actions">
+            <select class="period-select" aria-label="Dashboard time period" id="period-select"><option>This month</option><option>Last 30 days</option><option>This quarter</option></select>
+            <button type="button" class="subtle-button" id="export-button">↓ &nbsp;Export report</button>
+          </div>
+        </section>
+        <section class="stats-grid" aria-label="Project summary">
+          <article class="stat-card">
+            <div class="stat-top"><span>Material spend to date</span><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20m5-15.5C17 4.6 14.8 3.5 12 3.5S7 4.7 7 6.5 9.2 9.3 12 10s5 1.7 5 3.5-2.2 3-5 3-5-1.1-5-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></div>
+            <div class="stat-value">$284,650 <span class="trend up">↑ 4.2%</span></div><div class="stat-note">vs. $273,180 planned</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Tracked materials</span><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.7v8.6L12 21l-8.5-4.7V7.7L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.8 7.8 8.2 4.7 8.2-4.7M12 12.5V21" stroke="currentColor" stroke-width="1.7"/></svg></span></div>
+            <div class="stat-value">24 <span class="trend down">+3 this week</span></div><div class="stat-note">Across 6 material categories</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Average price movement</span><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18 9 13l4 3 7-9M15 7h5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <div class="stat-value">+1.8% <span class="trend down">↓ 0.6%</span></div><div class="stat-note">Compared with previous month</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Potential savings found</span><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 2.2 5.2L20 9l-4.3 3.7 1.3 5.8-5-3.1-5 3.1 1.3-5.8L4 9l5.8-.8L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div>
+            <div class="stat-value">$8,420 <span class="trend down">+12.5%</span></div><div class="stat-note">From supplier price comparisons</div>
+          </article>
+        </section>
+        <section class="dashboard-grid">
+          <article class="panel model-panel">
+            <div class="panel-heading">
+              <div><h2>Oakview jobsite · live model</h2><p>Interactive 3D site visualization · Phase 2 of 4</p></div>
+              <span class="live-pill"><i></i> MODEL VIEW</span>
+            </div>
+            <div class="model-scene" id="model-scene">
+              <canvas id="site-model" aria-label="Interactive 3D construction site with a building, crane and excavator"></canvas>
+              <div class="model-overlay">
+                <div class="model-tag">OAKVIEW <span>· SITE A</span></div>
+                <div class="model-callout"><small>EST. MATERIALS REMAINING</small><strong>$192,480</strong><em>↓ 2.4% this month</em></div>
+                <div class="model-controls" aria-label="3D model controls">
+                  <button type="button" id="rotate-left" aria-label="Rotate model left" title="Rotate left">↶</button>
+                  <button type="button" id="rotate-right" aria-label="Rotate model right" title="Rotate right">↷</button>
+                  <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+                  <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+                  <button type="button" id="reset-view" aria-label="Reset model view" title="Reset view">⌂</button>
+                  <button type="button" id="auto-rotate" class="selected" aria-pressed="true" title="Toggle automatic rotation">AUTO</button>
+                </div>
+              </div>
+            </div>
+            <div class="model-foot"><span>Drag to orbit <span aria-hidden="true">·</span> scroll to zoom</span><span><strong>Last updated:</strong> Dec 19, 2026</span></div>
+          </article>
+          <div class="side-stack">
+            <article class="panel spend-panel">
+              <div class="panel-heading"><div><h2>Monthly spend</h2><p>Material costs · 2026</p></div><button class="subtle-button" type="button" id="spend-period">2026⌄</button></div>
+              <div class="spend-summary"><div class="spend-total">$68,240 <span>this month</span></div></div>
+              <div class="spend-chart"><canvas id="spend-chart" aria-label="Monthly construction material spend chart"></canvas></div>
+              <div class="spend-legend"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Dec</span></div>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><h2>Price watch</h2><p>Items worth a closer look</p></div><span class="nav-tag" style="background:#f8eee2;color:#a47732">2 ALERTS</span></div>
+              <div class="supply-alert">
+                <span class="alert-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 2.8 20h18.4L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                <div><strong>Rebar prices are trending up</strong><p>Up 3.6% over the past 30 days. Consider locking in your next order.</p><a class="alert-link" href="#materials">View rebar prices →</a></div>
+              </div>
+              <div class="supply-alert" style="margin-top:-6px;background:#eff5ef;border-color:#e4eee5">
+                <span class="alert-icon" style="background:#dfece0;color:#487b54"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <div><strong>Concrete quote available</strong><p>Metro Mix has a lower delivered rate for your site this week.</p><a class="alert-link" href="#suppliers">Compare suppliers →</a></div>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="panel section-panel" id="materials">
+          <div class="panel-heading"><div><h2>Material price tracker</h2><p>Sample local pricing · refreshed for demonstration</p></div><button type="button" class="subtle-button" id="add-material">＋ &nbsp;Add material</button></div>
+          <div class="section-toolbar">
+            <div class="filters">
+              <label class="search-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="material-search" type="search" placeholder="Search materials..." aria-label="Search materials"></label>
+              <select id="category-filter" class="filter-select" aria-label="Filter by material category"><option value="all">All categories</option><option value="Concrete">Concrete</option><option value="Steel">Steel</option><option value="Lumber">Lumber</option><option value="Masonry">Masonry</option><option value="Finishes">Finishes</option></select>
+            </div>
+            <button type="button" id="compare-button" class="primary-button compare-button" disabled>Compare selected <span id="selected-count">0</span></button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th aria-label="Select"></th><th>MATERIAL</th><th>CATEGORY</th><th>PRICE / UNIT</th><th>30-DAY CHANGE</th><th>BEST SUPPLIER</th><th>AVAILABILITY</th></tr></thead>
+              <tbody id="material-rows">
+                <tr data-name="ready-mix concrete 3000 psi" data-category="Concrete" data-price="148" data-unit="yd³" data-supplier="Metro Mix">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select Ready-mix concrete"></td><td><div class="material-name"><span class="material-icon">▦</span><span>Ready-mix concrete<small>3,000 PSI · per cubic yard</small></span></div></td><td>Concrete</td><td class="price">$148.00 <small>/ yd³</small></td><td><span class="change positive">↓ 1.2%</span></td><td class="supplier-name">Metro Mix</td><td><span class="stock-badge good">In stock</span></td>
+                </tr>
+                <tr data-name="rebar no 4 grade 60" data-category="Steel" data-price="0.82" data-unit="lb" data-supplier="IronGate Supply">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select Rebar #4"></td><td><div class="material-name"><span class="material-icon">⌁</span><span>Rebar #4<small>Grade 60 · per pound</small></span></div></td><td>Steel</td><td class="price">$0.82 <small>/ lb</small></td><td><span class="change negative">↑ 3.6%</span></td><td class="supplier-name">IronGate Supply</td><td><span class="stock-badge good">In stock</span></td>
+                </tr>
+                <tr data-name="framing lumber 2x4 spruce" data-category="Lumber" data-price="5.48" data-unit="piece" data-supplier="Pine & Beam">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select 2×4 framing lumber"></td><td><div class="material-name"><span class="material-icon">▤</span><span>2×4 framing lumber<small>Spruce, 8 ft · per piece</small></span></div></td><td>Lumber</td><td class="price">$5.48 <small>/ piece</small></td><td><span class="change positive">↓ 0.8%</span></td><td class="supplier-name">Pine &amp; Beam</td><td><span class="stock-badge good">In stock</span></td>
+                </tr>
+                <tr data-name="osb sheathing 7/16" data-category="Lumber" data-price="18.9" data-unit="sheet" data-supplier="Pine & Beam">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select OSB sheathing"></td><td><div class="material-name"><span class="material-icon">▧</span><span>OSB sheathing<small>7/16 in · 4×8 ft sheet</small></span></div></td><td>Lumber</td><td class="price">$18.90 <small>/ sheet</small></td><td><span class="change negative">↑ 1.1%</span></td><td class="supplier-name">Pine &amp; Beam</td><td><span class="stock-badge limited">Limited</span></td>
+                </tr>
+                <tr data-name="portland cement type i" data-category="Concrete" data-price="9.75" data-unit="bag" data-supplier="BuildRight Depot">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select Portland cement"></td><td><div class="material-name"><span class="material-icon">▦</span><span>Portland cement<small>Type I · 94 lb bag</small></span></div></td><td>Concrete</td><td class="price">$9.75 <small>/ bag</small></td><td><span class="change positive">↓ 0.4%</span></td><td class="supplier-name">BuildRight Depot</td><td><span class="stock-badge good">In stock</span></td>
+                </tr>
+                <tr data-name="clay brick modular red" data-category="Masonry" data-price="0.68" data-unit="brick" data-supplier="Stonebrook Masonry">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select clay brick"></td><td><div class="material-name"><span class="material-icon">▥</span><span>Clay brick<small>Modular red · per brick</small></span></div></td><td>Masonry</td><td class="price">$0.68 <small>/ brick</small></td><td><span class="change negative">↑ 0.3%</span></td><td class="supplier-name">Stonebrook Masonry</td><td><span class="stock-badge good">In stock</span></td>
+                </tr>
+                <tr data-name="drywall gypsum board half inch" data-category="Finishes" data-price="14.25" data-unit="sheet" data-supplier="BuildRight Depot">
+                  <td class="check-cell"><input type="checkbox" class="material-check" aria-label="Select drywall"></td><td><div class="material-name"><span class="material-icon">▤</span><span>Drywall, ½ in<small>4×8 ft gypsum board</small></span></div></td><td>Finishes</td><td class="price">$14.25 <small>/ sheet</small></td><td><span class="change positive">↓ 1.7%</span></td><td class="supplier-name">BuildRight Depot</td><td><span class="stock-badge limited">Limited</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer"><span>Showing <strong id="visible-count">7 materials</strong> · Sample prices for demonstration only</span><span>Local market estimate &nbsp;·&nbsp; USD</span></div>
+        </section>
+        <section class="lower-grid">
+          <article class="panel" id="estimator">
+            <div class="panel-heading"><div><h2>Quick cost estimator</h2><p>Build a fast materials-only budget estimate</p></div><span class="live-pill">INSTANT</span></div>
+            <div class="estimator-body">
+              <div class="estimator-fields">
+                <div class="field"><label for="estimate-material">Material</label><select class="estimator-input" id="estimate-material">
+                  <option value="148" data-unit="yd³">Ready-mix concrete · $148 / yd³</option><option value="0.82" data-unit="lb">Rebar #4 · $0.82 / lb</option><option value="5.48" data-unit="piece">2×4 framing lumber · $5.48 / piece</option><option value="18.9" data-unit="sheet">OSB sheathing · $18.90 / sheet</option><option value="9.75" data-unit="bag">Portland cement · $9.75 / bag</option><option value="0.68" data-unit="brick">Clay brick · $0.68 / brick</option><option value="14.25" data-unit="sheet">Drywall, ½ in · $14.25 / sheet</option>
+                </select></div>
+                <div class="field"><label for="estimate-quantity">Quantity</label><input class="estimator-input" id="estimate-quantity" type="number" min="0" step="1" value="120" inputmode="decimal"></div>
+                <div class="field"><label for="estimate-waste">Waste allowance</label><select class="estimator-input" id="estimate-waste"><option value="0">0% — no allowance</option><option value="5" selected>5% — standard</option><option value="10">10% — conservative</option><option value="15">15% — complex cuts</option></select></div>
+                <div class="field"><label for="estimate-delivery">Delivery estimate</label><input class="estimator-input" id="estimate-delivery" type="number" min="0" step="25" value="350" inputmode="decimal"></div>
+              </div>
+              <div class="estimate-result"><div><small>Estimated material total</small><strong id="estimate-total">$18,998.00</strong></div><div class="result-note"><strong id="estimate-quantity-note">126 yd³ incl. waste</strong><br>Delivery included · pre-tax</div></div>
+              <div class="estimate-actions"><button type="button" class="subtle-button" id="reset-estimate">Reset</button><button type="button" class="primary-button" id="save-estimate">Save estimate</button></div>
+            </div>
+          </article>
+          <article class="panel history-panel" id="history">
+            <div class="panel-heading"><div><h2>Price history</h2><p>Typical local market trend · illustrative data</p></div>
+              <div class="history-tools" role="group" aria-label="Price history range"><button type="button" data-range="6m">6M</button><button type="button" class="active" data-range="1y">1Y</button><button type="button" data-range="all">ALL</button></div>
+            </div>
+            <div class="history-chart"><canvas id="history-chart" aria-label="Illustrative six-month material price history"></canvas></div>
+            <div class="history-key"><span><i class="key-dot" style="background:#4b815b"></i>Concrete</span><span><i class="key-dot" style="background:#d7a348"></i>Rebar</span><span><i class="key-dot" style="background:#7d9bac"></i>Lumber</span></div>
+          </article>
+        </section>
+        <section class="panel suppliers-panel" id="suppliers">
+          <div class="panel-heading"><div><h2>Supplier finder</h2><p>Example suppliers near the Oakview project site</p></div>
+            <select class="supplier-filter" id="supplier-filter" aria-label="Filter suppliers by material"><option value="all">All materials</option><option value="concrete">Concrete</option><option value="steel">Steel</option><option value="lumber">Lumber</option><option value="masonry">Masonry</option></select>
+          </div>
+          <div class="supplier-grid" id="supplier-grid">
+            <article class="supplier-card" data-materials="concrete"><div class="supplier-logo">MM</div><div><h3>Metro Mix Concrete</h3><p>Ready-mix &amp; pump service · 4.2 mi</p><div class="supplier-meta"><span class="rating">★ 4.8</span><span>·</span><span>Same-day delivery</span></div></div></article>
+            <article class="supplier-card" data-materials="steel"><div class="supplier-logo" style="background:#f0f1f3;color:#526174">IG</div><div><h3>IronGate Supply</h3><p>Rebar, structural steel · 7.8 mi</p><div class="supplier-meta"><span class="rating">★ 4.6</span><span>·</span><span>Next-day delivery</span></div></div></article>
+            <article class="supplier-card" data-materials="lumber"><div class="supplier-logo" style="background:#f5efe7;color:#9a7541">PB</div><div><h3>Pine &amp; Beam Lumber</h3><p>Framing, sheathing, engineered wood · 3.1 mi</p><div class="supplier-meta"><span class="rating">★ 4.7</span><span>·</span><span>Jobsite delivery</span></div></div></article>
+            <article class="supplier-card" data-materials="masonry"><div class="supplier-logo" style="background:#f5ebea;color:#9c6559">SM</div><div><h3>Stonebrook Masonry</h3><p>Brick, block, stone &amp; mortar · 9.5 mi</p><div class="supplier-meta"><span class="rating">★ 4.5</span><span>·</span><span>2-day delivery</span></div></div></article>
+            <article class="supplier-card" data-materials="concrete masonry"><div class="supplier-logo" style="background:#eef1e8;color:#73804a">BR</div><div><h3>BuildRight Depot</h3><p>General building supplies · 2.6 mi</p><div class="supplier-meta"><span class="rating">★ 4.3</span><span>·</span><span>Pickup available</span></div></div></article>
+            <article class="supplier-card" data-materials="concrete steel lumber masonry"><div class="supplier-logo" style="background:#ebeff3;color:#576c82">NC</div><div><h3>North County Builders</h3><p>Full-service materials yard · 11.2 mi</p><div class="supplier-meta"><span class="rating">★ 4.4</span><span>·</span><span>Bulk-order pricing</span></div></div></article>
+          </div>
+          <div class="supplier-empty" id="supplier-empty" hidden>No example suppliers found for this category.</div>
+        </section>
+        <p class="disclaimer">Prototype dashboard · All prices, suppliers, project details, and market trends shown are illustrative sample data and are not live quotes.</p>
+      </div>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-title">
+    <div class="modal"><div class="modal-header"><div><h2 id="compare-title">Supplier price comparison</h2><p>Illustrative quotes only · delivery and tax may vary</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div><div class="modal-content" id="compare-content"></div></div>
+  </div>
+  <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal"><div class="modal-header"><div><h2 id="login-title">Welcome back</h2><p>Sign-in is a visual prototype; no account data is sent.</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <div class="modal-content"><form class="login-form" id="login-form"><div class="field"><label for="login-email">Email address</label><input class="estimator-input" id="login-email" type="email" placeholder="you@company.com" required></div><div class="field"><label for="login-password">Password</label><input class="estimator-input" id="login-password" type="password" placeholder="••••••••" required></div><button type="submit" class="primary-button">Continue to dashboard</button></form><p class="login-note">Demo only — this form does not authenticate or store credentials.</p></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="modal"><div class="modal-header"><div><h2 id="admin-title">Workspace admin</h2><p>Prototype controls for managing project data</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <div class="modal-content"><div class="admin-list">
+        <div class="admin-item"><div><strong>Material catalog</strong><span>7 sample items available to this project</span></div><button type="button" class="admin-action" data-action="catalog">Manage</button></div>
+        <div class="admin-item"><div><strong>Supplier directory</strong><span>6 illustrative suppliers in the demo area</span></div><button type="button" class="admin-action" data-action="suppliers">Review</button></div>
+        <div class="admin-item"><div><strong>Project members</strong><span>Jordan Davis · Project manager</span></div><button type="button" class="admin-action" data-action="members">View</button></div>
+        <div class="admin-item"><div><strong>Data sources</strong><span>Sample data mode · no external quotes connected</span></div><button type="button" class="admin-action" data-action="sources">Details</button></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      var $ = function (selector, root) { return (root || document).querySelector(selector); };
+      var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
+      var toastTimer;
+      function toast(message) {
+        var node = $("#toast");
+        node.textContent = message;
+        node.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { node.classList.remove("show"); }, 2600);
+      }
+      function openModal(id) {
+        var modal = $("#" + id);
+        if (modal) { modal.classList.add("open"); var first = modal.querySelector("input,button"); if (first) first.focus(); }
+      }
+      function closeModal(modal) {
+        modal.classList.remove("open");
+      }
+      $$(".modal-backdrop").forEach(function (backdrop) {
+        backdrop.addEventListener("click", function (event) { if (event.target === backdrop || event.target.closest("[data-close]")) closeModal(backdrop); });
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") $$(".modal-backdrop.open").forEach(closeModal);
+      });
+      $$(".nav-link").forEach(function (link) {
+        link.addEventListener("click", function () {
+          $$(".nav-link").forEach(function (item) { item.classList.remove("active"); });
+          link.classList.add("active");
+        });
+      });
+      $("#login-open").addEventListener("click", function () { openModal("login-modal"); });
+      $$(".admin-open").forEach(function (button) { button.addEventListener("click", function () { openModal("admin-modal"); }); });
+      $("#login-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        closeModal($("#login-modal"));
+        toast("Demo sign-in only — no account was created.");
+      });
+      $$(".admin-action").forEach(function (button) {
+        button.addEventListener("click", function () { toast(button.textContent + " is a demo control."); });
+      });
+      $("#notification-button").addEventListener("click", function () { toast("You’re all caught up on project alerts."); });
+      $("#export-button").addEventListener("click", function () { window.print(); });
+      $("#period-select").addEventListener("change", function () { toast("Dashboard period set to " + this.value + " (sample data)."); });
+      $("#spend-period").addEventListener("click", function () { toast("Showing illustrative spend for 2026."); });
+      $("#add-material").addEventListener("click", function () { toast("Material catalog editing is available in the admin prototype."); });
+
+      var materialRows = $$("#material-rows tr");
+      function filterMaterials() {
+        var query = $("#material-search").value.trim().toLowerCase();
+        var category = $("#category-filter").value;
+        var visible = 0;
+        materialRows.forEach(function (row) {
+          var matches = row.dataset.name.indexOf(query) !== -1 && (category === "all" || row.dataset.category === category);
+          row.hidden = !matches;
+          if (matches) visible++;
+        });
+        $("#visible-count").textContent = visible + (visible === 1 ? " material" : " materials");
+      }
+      $("#material-search").addEventListener("input", filterMaterials);
+      $("#category-filter").addEventListener("change", filterMaterials);
+      function selectedMaterials() { return $$(".material-check:checked").map(function (check) { return check.closest("tr"); }); }
+      $$(".material-check").forEach(function (checkbox) {
+        checkbox.addEventListener("change", function () {
+          var selected = selectedMaterials().length;
+          $("#selected-count").textContent = selected;
+          $("#compare-button").disabled = selected < 1;
+        });
+      });
+      $("#compare-button").addEventListener("click", function () {
+        var rows = selectedMaterials();
+        if (!rows.length) return;
+        var body = '<div class="compare-row header"><span>Material · unit</span><span>Best listed</span><span>Alt. quote</span></div>';
+        rows.forEach(function (row) {
+          var name = row.querySelector(".material-name span:nth-child(2)").childNodes[0].textContent.trim();
+          var current = Number(row.dataset.price);
+          var alt = current * (1 + (0.035 + (name.length % 5) * 0.012));
+          var unit = row.dataset.unit;
+          body += '<div class="compare-row"><strong>' + name + '</strong><span class="compare-best">$' + current.toFixed(2) + ' / ' + unit + '</span><span>$' + alt.toFixed(2) + ' / ' + unit + '</span></div>';
+          body += '<div class="compare-row" style="font-size:9px;color:#89948c"><span>Example suppliers</span><span>' + row.dataset.supplier + '</span><span>North County Builders</span></div>';
+        });
+        body += '<p style="font-size:9px;line-height:1.55;color:#89948c;margin:14px 0 0">Comparison values are illustrative placeholders generated from the sample tracker price. Confirm current quotes and delivery fees with suppliers before ordering.</p>';
+        $("#compare-content").innerHTML = body;
+        openModal("compare-modal");
+      });
+
+      var estimateMaterial = $("#estimate-material");
+      var estimateQuantity = $("#estimate-quantity");
+      var estimateWaste = $("#estimate-waste");
+      var estimateDelivery = $("#estimate-delivery");
+      function updateEstimate() {
+        var price = Number(estimateMaterial.value);
+        var quantity = Math.max(0, Number(estimateQuantity.value) || 0);
+        var waste = Number(estimateWaste.value);
+        var delivery = Math.max(0, Number(estimateDelivery.value) || 0);
+        var adjusted = quantity * (1 + waste / 100);
+        var total = adjusted * price + delivery;
+        var unit = estimateMaterial.options[estimateMaterial.selectedIndex].dataset.unit;
+        $("#estimate-total").textContent = total.toLocaleString("en-US", { style: "currency", currency: "USD" });
+        $("#estimate-quantity-note").textContent = (Number.isInteger(adjusted) ? adjusted : adjusted.toFixed(1)) + " " + unit + " incl. waste";
+      }
+      [estimateMaterial, estimateQuantity, estimateWaste, estimateDelivery].forEach(function (input) { input.addEventListener("input", updateEstimate); input.addEventListener("change", updateEstimate); });
+      $("#reset-estimate").addEventListener("click", function () {
+        estimateMaterial.selectedIndex = 0; estimateQuantity.value = "120"; estimateWaste.value = "5"; estimateDelivery.value = "350"; updateEstimate();
+      });
+      $("#save-estimate").addEventListener("click", function () { toast("Estimate saved for this demo session."); });
+
+      var suppliers = $$(".supplier-card");
+      $("#supplier-filter").addEventListener("change", function () {
+        var filter = this.value;
+        var shown = 0;
+        suppliers.forEach(function (card) {
+          var visible = filter === "all" || card.dataset.materials.split(" ").indexOf(filter) !== -1;
+          card.hidden = !visible;
+          if (visible) shown++;
+        });
+        $("#supplier-empty").hidden = shown !== 0;
+      });
+      $$(".history-tools button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          $$(".history-tools button").forEach(function (item) { item.classList.remove("active"); });
+          button.classList.add("active");
+          drawHistory(button.dataset.range);
+        });
+      });
+      window.addEventListener("resize", function () { drawHistory(currentHistoryRange); drawSpend(); if (siteRenderer) resizeSite(); });
+
+      var currentHistoryRange = "1y";
+      var historyData = {
+        "6m": { labels: ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], concrete: [140, 142, 145, 143, 149, 148], rebar: [.76, .77, .79, .78, .81, .82], lumber: [5.1, 5.3, 5.0, 5.2, 5.5, 5.48] },
+        "1y": { labels: ["Jan", "Mar", "May", "Jul", "Sep", "Nov", "Dec"], concrete: [145, 143, 141, 140, 142, 149, 148], rebar: [.71, .72, .75, .76, .79, .81, .82], lumber: [5.9, 5.6, 5.3, 5.1, 5.0, 5.5, 5.48] },
+        "all": { labels: ["2023", "2024", "2025", "Jan", "May", "Sep", "Dec"], concrete: [132, 139, 146, 145, 141, 142, 148], rebar: [.64, .69, .73, .71, .75, .79, .82], lumber: [4.6, 5.2, 5.7, 5.9, 5.3, 5.0, 5.48] }
+      };
+      function canvasContext(canvas) {
+        if (!canvas) return null;
+        var rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        var ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * ratio); canvas.height = Math.round(rect.height * ratio);
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        return { ctx: ctx, width: rect.width, height: rect.height };
+      }
+      function drawHistory(range) {
+        currentHistoryRange = range;
+        var result = canvasContext($("#history-chart"));
+        if (!result) return;
+        var ctx = result.ctx, w = result.width, h = result.height, data = historyData[range], pad = { l: 9, r: 8, t: 12, b: 23 };
+        ctx.clearRect(0, 0, w, h);
+        ctx.font = "9px DM Sans, sans-serif"; ctx.fillStyle = "#98a29b"; ctx.strokeStyle = "#edf0ed"; ctx.lineWidth = 1;
+        for (var g = 0; g < 4; g++) { var y = pad.t + g * (h - pad.t - pad.b) / 3; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); }
+        var all = data.concrete.concat(data.rebar.map(function (v) { return v * 180; }), data.lumber.map(function (v) { return v * 25; }));
+        var min = Math.min.apply(null, all) - 8, max = Math.max.apply(null, all) + 8;
+        var x = function (i) { return pad.l + i * (w - pad.l - pad.r) / (data.labels.length - 1); };
+        var yFor = function (v) { return pad.t + (max - v) / (max - min) * (h - pad.t - pad.b); };
+        function line(values, color, scale) {
+          ctx.beginPath(); values.forEach(function (value, i) { var px = x(i), py = yFor(value * scale); if (!i) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke();
+          values.forEach(function (value, i) { ctx.beginPath(); ctx.arc(x(i), yFor(value * scale), 2.2, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); });
+        }
+        line(data.concrete, "#4b815b", 1); line(data.rebar, "#d7a348", 180); line(data.lumber, "#7d9bac", 25);
+        data.labels.forEach(function (label, i) { ctx.fillStyle = "#98a29b"; ctx.textAlign = "center"; ctx.fillText(label, x(i), h - 5); });
+      }
+      function drawSpend() {
+        var result = canvasContext($("#spend-chart"));
+        if (!result) return;
+        var ctx = result.ctx, w = result.width, h = result.height;
+        var vals = [38, 42, 40, 51, 47, 55, 53, 62, 58, 64, 61, 68];
+        ctx.clearRect(0, 0, w, h);
+        var min = 30, max = 72, pad = 6;
+        ctx.strokeStyle = "#edf1ed"; ctx.lineWidth = 1;
+        for (var i = 0; i < 3; i++) { var y = 8 + i * (h - 17) / 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        var points = vals.map(function (v, i) { return { x: 5 + i * (w - 10) / 11, y: pad + (max - v) / (max - min) * (h - 18) }; });
+        var grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, "rgba(77,130,91,.18)"); grad.addColorStop(1, "rgba(77,130,91,0)");
+        ctx.beginPath(); points.forEach(function (p, i) { if (!i) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }); ctx.lineTo(points[points.length - 1].x, h); ctx.lineTo(points[0].x, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+        ctx.beginPath(); points.forEach(function (p, i) { if (!i) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }); ctx.strokeStyle = "#4b815b"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+        var last = points[points.length - 1]; ctx.beginPath(); ctx.arc(last.x, last.y, 3, 0, Math.PI * 2); ctx.fillStyle = "#4b815b"; ctx.fill();
+      }
+
+      var siteRenderer = null, siteCamera = null, siteScene = null, siteRoot = null, siteFrame = 0, autoRotate = true;
+      var resizeSite = function () {};
+      function initSite() {
+        var canvas = $("#site-model"), sceneHost = $("#model-scene");
+        if (!window.THREE || !canvas) { sceneHost.classList.add("model-fallback"); canvas.setAttribute("aria-label", "3D preview unavailable. The dashboard and its material tools remain usable."); return; }
+        try {
+          var THREE = window.THREE;
+          siteRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+          siteRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          siteRenderer.setSize(sceneHost.clientWidth, sceneHost.clientHeight, false);
+          siteRenderer.shadowMap.enabled = true;
+          siteRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          siteRenderer.outputEncoding = THREE.sRGBEncoding;
+          siteRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+          siteRenderer.toneMappingExposure = .9;
+          siteScene = new THREE.Scene();
+          siteScene.background = new THREE.Color("#dce7dc");
+          siteScene.fog = new THREE.Fog("#dce7dc", 40, 78);
+          siteCamera = new THREE.PerspectiveCamera(36, sceneHost.clientWidth / sceneHost.clientHeight, .1, 120);
+          siteCamera.position.set(22, 18, 24);
+          siteCamera.lookAt(0, 2.5, 0);
+          siteScene.add(new THREE.HemisphereLight("#f4faef", "#879887", 1.2));
+          var sun = new THREE.DirectionalLight("#fff5db", 1.8);
+          sun.position.set(-14, 25, 12); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+          sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+          siteScene.add(sun);
+          siteRoot = new THREE.Group(); siteScene.add(siteRoot);
+          function mat(color, roughness) { return new THREE.MeshStandardMaterial({ color: color, roughness: roughness === undefined ? .82 : roughness }); }
+          var colors = { ground: mat("#aebba9"), concrete: mat("#bcc2b9"), wall: mat("#e8e4d9"), glass: new THREE.MeshStandardMaterial({ color: "#77a0a2", roughness: .28, metalness: .12 }), steel: mat("#596b61", .7), orange: mat("#e7a541"), yellow: mat("#efbf52"), dark: mat("#3f4943"), road: mat("#a7aaa0"), wood: mat("#bd8b52") };
+          function box(parent, x, y, z, sx, sy, sz, material, cast, receive) {
+            var mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+            mesh.position.set(x, y, z); mesh.castShadow = cast !== false; mesh.receiveShadow = receive !== false; parent.add(mesh); return mesh;
+          }
+          function rod(parent, a, b, radius, material, radial) {
+            var va = new THREE.Vector3(a[0], a[1], a[2]), vb = new THREE.Vector3(b[0], b[1], b[2]);
+            var direction = new THREE.Vector3().subVectors(vb, va), mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), radial || 6), material);
+            mesh.position.copy(va).add(vb).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()); mesh.castShadow = true; parent.add(mesh); return mesh;
+          }
+          function cylinder(parent, x, y, z, rTop, rBottom, height, material) {
+            var mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, height, 12), material);
+            mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh;
+          }
+          box(siteRoot, 0, -.38, 0, 28, .65, 20, colors.ground, false, true);
+          box(siteRoot, 0, -.02, -10.35, 29, .12, .65, colors.road, false, false);
+          for (var m = 0; m < 8; m++) box(siteRoot, -12.7 + m * 3.6, .05, -10.35, 1.6, .015, .07, mat("#e6e2d5"), false, false);
+          var foundation = box(siteRoot, -3, .15, -1.6, 11.2, .42, 8.7, colors.concrete);
+          // A three-storey shell with visible floor plates and open scaffold bays.
+          for (var floor = 0; floor < 3; floor++) {
+            var level = .5 + floor * 2.35;
+            box(siteRoot, -3, level, -1.6, 10.1, .2, 7.6, colors.concrete);
+            box(siteRoot, -7.8, level + 1.05, -1.6, .22, 2.1, 7.5, floor === 2 ? colors.wall : colors.glass);
+            box(siteRoot, -3.1, level + 1.05, -5.25, 9.6, 2.1, .2, floor === 0 ? colors.wall : colors.glass);
+            box(siteRoot, 1.8, level + 1.05, -1.6, .22, 2.1, 7.5, colors.wall);
+            box(siteRoot, -2.95, level + 1.05, 2.15, 9.4, 2.1, .18, floor === 0 ? colors.wall : colors.glass);
+            // Window mullions and slab supports.
+            for (var wx = -6.7; wx <= .8; wx += 1.9) rod(siteRoot, [wx, level + .15, -5.36], [wx, level + 2.0, -5.36], .035, colors.steel);
+          }
+          // Roof columns and a partially framed rooftop section.
+          for (var cx = -7.5; cx <= 1.5; cx += 3) for (var cz = -5.1; cz <= 1.8; cz += 3.4) rod(siteRoot, [cx, 7.55, cz], [cx, 9.1, cz], .1, colors.steel);
+          box(siteRoot, -3, 9.12, -1.6, 10.2, .18, 7.7, colors.concrete);
+          // Scaffolding on the near face.
+          for (var sx = -8.7; sx <= 2.3; sx += 1.45) {
+            rod(siteRoot, [sx, .2, 2.45], [sx, 7.7, 2.45], .045, colors.orange);
+            for (var sy = .6; sy <= 7.4; sy += 1.75) rod(siteRoot, [sx, sy, 2.45], [sx + 1.45, sy, 2.45], .035, colors.orange);
+          }
+          for (var sy2 = .65; sy2 <= 6.9; sy2 += 1.75) rod(siteRoot, [-8.7, sy2, 2.45], [2.3, sy2 + .75, 2.45], .022, colors.orange);
+          // Tower crane, mast, slewing ring, jib, trolley and hook.
+          var crane = new THREE.Group(); crane.position.set(7.5, 0, -3.5); siteRoot.add(crane);
+          box(crane, 0, .15, 0, 2.2, .28, 2.2, colors.concrete);
+          for (var tx = -1; tx <= 1; tx += 2) for (var tz = -1; tz <= 1; tz += 2) rod(crane, [tx * .75, .35, tz * .75], [tx * .75, 13.5, tz * .75], .075, colors.yellow);
+          for (var ty = 1; ty < 13.3; ty += 1.2) {
+            rod(crane, [-.78, ty, -.78], [.78, ty, -.78], .035, colors.yellow);
+            rod(crane, [-.78, ty, .78], [.78, ty, .78], .035, colors.yellow);
+            rod(crane, [-.78, ty, -.78], [-.78, ty, .78], .035, colors.yellow);
+            rod(crane, [.78, ty, -.78], [.78, ty, .78], .035, colors.yellow);
+            if (ty < 12.1) {
+              rod(crane, [-.78, ty, -.78], [.78, ty + 1.2, -.78], .025, colors.yellow);
+              rod(crane, [.78, ty, .78], [-.78, ty + 1.2, .78], .025, colors.yellow);
+            }
+          }
+          cylinder(crane, 0, 13.65, 0, .55, .55, .32, colors.dark);
+          rod(crane, [0, 13.8, 0], [0, 14.5, 0], .14, colors.yellow);
+          rod(crane, [0, 14.3, 0], [0, 14.3, -12.6], .12, colors.yellow, 8);
+          rod(crane, [0, 14.3, 0], [0, 14.3, 4], .11, colors.yellow);
+          for (var jibz = -12; jibz < 4; jibz += 1.2) rod(crane, [-.12, 14.3, jibz], [.12, 14.3, jibz], .025, colors.dark);
+          rod(crane, [0, 14.3, -11.8], [0, 15.6, -11.8], .075, colors.yellow);
+          rod(crane, [0, 15.6, -11.8], [0, 14.3, -4.5], .06, colors.yellow);
+          var trolley = box(crane, 0, 14.16, -7.6, .65, .25, .6, colors.dark);
+          rod(crane, [0, 14.0, -7.6], [0, 9.0, -7.6], .035, colors.dark);
+          rod(crane, [-.1, 9, -7.6], [0, 8.75, -7.6], .035, colors.dark);
+          // Excavator and articulated boom.
+          var excavator = new THREE.Group(); excavator.position.set(5.2, .25, 4.2); siteRoot.add(excavator);
+          box(excavator, 0, .35, 0, 3.2, .36, 1.2, colors.dark);
+          for (var trackX = -1; trackX <= 1; trackX += 2) {
+            box(excavator, 0, .35, trackX * .68, 3.35, .5, .28, colors.dark);
+            for (var wheel = -1.2; wheel <= 1.2; wheel += .6) cylinder(excavator, wheel, .35, trackX * .68, .19, .19, .3, colors.concrete).rotation.x = Math.PI / 2;
+          }
+          var upper = new THREE.Group(); excavator.add(upper);
+          box(upper, -.15, 1.1, 0, 1.65, .8, 1.18, colors.orange);
+          box(upper, -.15, 1.48, -.04, .74, .55, .76, colors.glass);
+          box(upper, .55, 1.0, .02, .44, .48, .9, colors.yellow);
+          rod(upper, [-.65, 1.38, 0], [-1.9, 2.75, 0], .18, colors.yellow, 8);
+          rod(upper, [-1.9, 2.75, 0], [-3.1, 2.1, 0], .13, colors.yellow, 8);
+          rod(upper, [-3.1, 2.1, 0], [-3.55, 1.35, 0], .09, colors.dark, 8);
+          box(siteRoot, 6, .05, 7.8, 5.2, .25, 2.8, colors.wood);
+          for (var stack = 0; stack < 3; stack++) box(siteRoot, 4.3 + stack * 1.2, .48, 7.8, .25, .6, 2.4, colors.wood);
+          // Perimeter fencing and safety markers.
+          for (var fx = -13; fx <= 13; fx += 2.6) {
+            rod(siteRoot, [fx, .15, 8.3], [fx, 1.15, 8.3], .035, colors.orange);
+            if (fx < 13) rod(siteRoot, [fx, .9, 8.3], [fx + 2.6, .9, 8.3], .03, colors.orange);
+          }
+          for (var fz = -8; fz <= 8; fz += 2.7) rod(siteRoot, [-13, .15, fz], [-13, 1.1, fz], .035, colors.orange);
+          var grid = new THREE.GridHelper(34, 34, "#c8d3c8", "#c8d3c8");
+          grid.position.y = -.035; grid.material.transparent = true; grid.material.opacity = .42; siteRoot.add(grid);
+          siteRoot.rotation.y = -.23;
+          function animate() {
+            siteFrame = requestAnimationFrame(animate);
+            if (autoRotate) siteRoot.rotation.y += .0014;
+            siteRenderer.render(siteScene, siteCamera);
+          }
+          animate();
+          var pointer = null, startX = 0, startY = 0, moved = false;
+          canvas.addEventListener("pointerdown", function (event) {
+            pointer = event.pointerId; startX = event.clientX; startY = event.clientY; moved = false; canvas.setPointerCapture(pointer);
+          });
+          canvas.addEventListener("pointermove", function (event) {
+            if (pointer !== event.pointerId) return;
+            var dx = event.clientX - startX, dy = event.clientY - startY;
+            if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+            siteRoot.rotation.y += dx * .008;
+            siteCamera.position.y = Math.max(8, Math.min(28, siteCamera.position.y - dy * .035));
+            siteCamera.lookAt(0, 2.5, 0);
+            startX = event.clientX; startY = event.clientY;
+          });
+          canvas.addEventListener("pointerup", function () { pointer = null; });
+          canvas.addEventListener("wheel", function (event) {
+            event.preventDefault();
+            var distance = siteCamera.position.length();
+            var factor = event.deltaY > 0 ? 1.06 : .94;
+            siteCamera.position.multiplyScalar(factor);
+            var next = siteCamera.position.length();
+            if (next < 20) siteCamera.position.multiplyScalar(20 / next);
+            if (next > 48) siteCamera.position.multiplyScalar(48 / next);
+            siteCamera.lookAt(0, 2.5, 0);
+          }, { passive: false });
+          resizeSite = function () {
+            if (!siteRenderer || !siteCamera) return;
+            var w = sceneHost.clientWidth, h = sceneHost.clientHeight;
+            siteRenderer.setSize(w, h, false); siteCamera.aspect = w / h; siteCamera.updateProjectionMatrix();
+          };
+          $("#rotate-left").addEventListener("click", function () { siteRoot.rotation.y -= .35; autoRotate = false; syncAuto(); });
+          $("#rotate-right").addEventListener("click", function () { siteRoot.rotation.y += .35; autoRotate = false; syncAuto(); });
+          $("#zoom-in").addEventListener("click", function () { siteCamera.position.multiplyScalar(.9); siteCamera.lookAt(0, 2.5, 0); });
+          $("#zoom-out").addEventListener("click", function () { siteCamera.position.multiplyScalar(1.1); siteCamera.lookAt(0, 2.5, 0); });
+          $("#reset-view").addEventListener("click", function () { siteRoot.rotation.y = -.23; siteCamera.position.set(22, 18, 24); siteCamera.lookAt(0, 2.5, 0); });
+          $("#auto-rotate").addEventListener("click", function () { autoRotate = !autoRotate; syncAuto(); });
+          function syncAuto() {
+            var button = $("#auto-rotate"); button.classList.toggle("selected", autoRotate); button.setAttribute("aria-pressed", autoRotate ? "true" : "false");
+          }
+        } catch (error) {
+          console.warn("3D site preview could not be initialized:", error);
+          siteRenderer = null;
+          sceneHost.classList.add("model-fallback");
+        }
+      }
+      window.addEventListener("load", function () {
+        updateEstimate(); drawHistory("1y"); drawSpend(); initSite();
+        setTimeout(function () { if (!siteRenderer) drawFallbackSite(); }, 400);
+      });
+      function drawFallbackSite() {
+        var canvas = $("#site-model"), host = $("#model-scene");
+        if (!canvas || siteRenderer) return;
+        var result = canvasContext(canvas);
+        if (!result) return;
+        var ctx = result.ctx, w = result.width, h = result.height;
+        ctx.clearRect(0, 0, w, h);
+        var cx = w * .51, ground = h * .74, scale = Math.min(w / 430, h / 275);
+        function polygon(points, color, stroke) {
+          ctx.beginPath(); points.forEach(function (p, i) { if (!i) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+          ctx.closePath(); ctx.fillStyle = color; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+        }
+        ctx.fillStyle = "#dce7dc"; ctx.fillRect(0, 0, w, h);
+        polygon([[cx - 145 * scale, ground], [cx, ground - 54 * scale], [cx + 155 * scale, ground], [cx, ground + 62 * scale]], "#afbea9");
+        // A compact isometric illustration preserves the scene when WebGL or the CDN is unavailable.
+        var bx = cx - 74 * scale, by = ground - 95 * scale;
+        polygon([[bx, by], [bx + 85 * scale, by - 40 * scale], [bx + 170 * scale, by], [bx + 85 * scale, by + 40 * scale]], "#d3d5ca");
+        polygon([[bx, by], [bx + 85 * scale, by + 40 * scale], [bx + 85 * scale, by + 112 * scale], [bx, by + 70 * scale]], "#b6c0b7");
+        polygon([[bx + 85 * scale, by + 40 * scale], [bx + 170 * scale, by], [bx + 170 * scale, by + 69 * scale], [bx + 85 * scale, by + 112 * scale]], "#e8e5da");
+        for (var fl = 0; fl < 3; fl++) {
+          var fy = by + 42 * scale + fl * 22 * scale;
+          ctx.strokeStyle = "#e5aa50"; ctx.lineWidth = Math.max(1, 2 * scale);
+          ctx.beginPath(); ctx.moveTo(bx - 3 * scale, fy); ctx.lineTo(bx + 89 * scale, fy + 43 * scale); ctx.lineTo(bx + 174 * scale, fy + 2 * scale); ctx.stroke();
+          for (var fw = 0; fw < 5; fw++) {
+            var fx = bx + 8 * scale + fw * 15 * scale;
+            ctx.fillStyle = "#84a8a6"; ctx.fillRect(fx, by + (fl + 1) * 22 * scale, 7 * scale, 13 * scale);
+          }
+        }
+        ctx.strokeStyle = "#d1a342"; ctx.lineWidth = 4 * scale; ctx.beginPath(); ctx.moveTo(cx + 95 * scale, ground - 12 * scale); ctx.lineTo(cx + 95 * scale, ground - 160 * scale); ctx.lineTo(cx + 6 * scale, ground - 160 * scale); ctx.lineTo(cx - 8 * scale, ground - 147 * scale); ctx.stroke();
+        ctx.lineWidth = 2 * scale; ctx.beginPath(); ctx.moveTo(cx + 95 * scale, ground - 160 * scale); ctx.lineTo(cx + 190 * scale, ground - 160 * scale); ctx.lineTo(cx + 177 * scale, ground - 149 * scale); ctx.stroke();
+        ctx.strokeStyle = "#4a5750"; ctx.lineWidth = 3 * scale; ctx.beginPath(); ctx.roundRect(cx + 91 * scale, ground - 8 * scale, 44 * scale, 9 * scale, 4 * scale); ctx.stroke();
+        ctx.fillStyle = "#edb64d"; ctx.fillRect(cx + 98 * scale, ground - 26 * scale, 31 * scale, 19 * scale);
+        ctx.strokeStyle = "#edb64d"; ctx.lineWidth = 6 * scale; ctx.beginPath(); ctx.moveTo(cx + 124 * scale, ground - 24 * scale); ctx.lineTo(cx + 145 * scale, ground - 52 * scale); ctx.lineTo(cx + 165 * scale, ground - 43 * scale); ctx.stroke();
+        host.classList.add("model-fallback");
+      }
+    })();
+  </script>
+</body>
+</html>
