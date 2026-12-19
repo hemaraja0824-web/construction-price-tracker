@@ -59,6 +59,7 @@
     .profile-copy strong { display: block; font-size: 12px; color: #f0f3ef; }
     .profile-copy span { color: #8c9990; font-size: 10px; }
     .profile button { margin-left: auto; border: 0; color: #aab5ad; background: none; padding: 6px; }
+    [hidden] { display: none !important; }
     .main { min-width: 0; flex: 1; }
     .topbar { height: 72px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); }
     .crumbs { display: flex; align-items: center; gap: 10px; color: #87918a; font-size: 12px; }
@@ -196,9 +197,6 @@
     .compare-row.header { color: #89948c; font-weight: 700; padding-top: 2px; }
     .compare-row strong { color: #344238; }
     .compare-best { color: #428353; font-weight: 700; }
-    .login-form { display: grid; gap: 11px; }
-    .login-form .primary-button { width: 100%; margin-top: 4px; }
-    .login-note { color: #9aa39d; font-size: 9px; text-align: center; margin: 10px 0 0; }
     .admin-list { display: grid; gap: 9px; }
     .admin-item { border: 1px solid var(--line); border-radius: 10px; padding: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .admin-item strong { display: block; font-size: 10px; }
@@ -293,9 +291,9 @@
         <div class="project-foot"><span>Overall progress</span><b>62%</b></div>
       </div>
       <div class="profile">
-        <div class="avatar">JD</div>
-        <div class="profile-copy"><strong>Jordan Davis</strong><span>Project manager</span></div>
-        <button type="button" class="admin-open" title="Open admin panel" aria-label="Open admin panel">···</button>
+        <div class="avatar" id="profile-avatar">GW</div>
+        <div class="profile-copy"><strong id="profile-name">Guest</strong><span id="profile-role">Public demo</span></div>
+        <button type="button" class="admin-open" title="Open admin panel" aria-label="Open admin panel" hidden>···</button>
       </div>
     </aside>
     <main class="main">
@@ -306,14 +304,14 @@
           <button type="button" class="icon-button" id="notification-button" title="Notifications" aria-label="Notifications">
             <svg viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="notify-dot"></i>
           </button>
-          <button type="button" class="primary-button" id="login-open">Sign in</button>
+          <a class="primary-button" id="login-open" href="./login.html">Sign in</a>
         </div>
       </header>
       <div class="content" id="overview">
         <section class="welcome-row">
           <div>
-            <h1>Good morning, Jordan <span aria-hidden="true">☀</span></h1>
-            <p>Here’s your project pulse for <strong>Oakview Residences</strong>.</p>
+            <h1>Welcome to Groundwork</h1>
+            <p>Here’s an illustrative project pulse for <strong>Oakview Residences</strong>.</p>
           </div>
           <div class="welcome-actions">
             <select class="period-select" aria-label="Dashboard time period" id="period-select"><option>This month</option><option>Last 30 days</option><option>This quarter</option></select>
@@ -382,7 +380,7 @@
           </div>
         </section>
         <section class="panel section-panel" id="materials">
-          <div class="panel-heading"><div><h2>Material price tracker</h2><p>Sample local pricing · refreshed for demonstration</p></div><button type="button" class="subtle-button" id="add-material">＋ &nbsp;Add material</button></div>
+          <div class="panel-heading"><div><h2>Material price tracker</h2><p>Sample local pricing · refreshed for demonstration</p></div><button type="button" class="subtle-button" id="add-material" hidden>＋ &nbsp;Add material</button></div>
           <div class="section-toolbar">
             <div class="filters">
               <label class="search-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="material-search" type="search" placeholder="Search materials..." aria-label="Search materials"></label>
@@ -465,17 +463,12 @@
   <div class="modal-backdrop" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-title">
     <div class="modal"><div class="modal-header"><div><h2 id="compare-title">Supplier price comparison</h2><p>Illustrative quotes only · delivery and tax may vary</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div><div class="modal-content" id="compare-content"></div></div>
   </div>
-  <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <div class="modal"><div class="modal-header"><div><h2 id="login-title">Welcome back</h2><p>Sign-in is a visual prototype; no account data is sent.</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
-      <div class="modal-content"><form class="login-form" id="login-form"><div class="field"><label for="login-email">Email address</label><input class="estimator-input" id="login-email" type="email" placeholder="you@company.com" required></div><div class="field"><label for="login-password">Password</label><input class="estimator-input" id="login-password" type="password" placeholder="••••••••" required></div><button type="submit" class="primary-button">Continue to dashboard</button></form><p class="login-note">Demo only — this form does not authenticate or store credentials.</p></div>
-    </div>
-  </div>
-  <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+  <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title" hidden>
     <div class="modal"><div class="modal-header"><div><h2 id="admin-title">Workspace admin</h2><p>Prototype controls for managing project data</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
       <div class="modal-content"><div class="admin-list">
         <div class="admin-item"><div><strong>Material catalog</strong><span>7 sample items available to this project</span></div><button type="button" class="admin-action" data-action="catalog">Manage</button></div>
         <div class="admin-item"><div><strong>Supplier directory</strong><span>6 illustrative suppliers in the demo area</span></div><button type="button" class="admin-action" data-action="suppliers">Review</button></div>
-        <div class="admin-item"><div><strong>Project members</strong><span>Jordan Davis · Project manager</span></div><button type="button" class="admin-action" data-action="members">View</button></div>
+        <div class="admin-item"><div><strong>Project members</strong><span>Sample project manager</span></div><button type="button" class="admin-action" data-action="members">View</button></div>
         <div class="admin-item"><div><strong>Data sources</strong><span>Sample data mode · no external quotes connected</span></div><button type="button" class="admin-action" data-action="sources">Details</button></div>
       </div></div>
     </div>
@@ -488,6 +481,7 @@
       var $ = function (selector, root) { return (root || document).querySelector(selector); };
       var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
       var toastTimer;
+      window.groundworkAdminAuthorized = false;
       function toast(message) {
         var node = $("#toast");
         node.textContent = message;
@@ -495,6 +489,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { node.classList.remove("show"); }, 2600);
       }
+      window.groundworkToast = toast;
       function openModal(id) {
         var modal = $("#" + id);
         if (modal) { modal.classList.add("open"); var first = modal.querySelector("input,button"); if (first) first.focus(); }
@@ -514,13 +509,10 @@
           link.classList.add("active");
         });
       });
-      $("#login-open").addEventListener("click", function () { openModal("login-modal"); });
-      $$(".admin-open").forEach(function (button) { button.addEventListener("click", function () { openModal("admin-modal"); }); });
-      $("#login-form").addEventListener("submit", function (event) {
-        event.preventDefault();
-        closeModal($("#login-modal"));
-        toast("Demo sign-in only — no account was created.");
-      });
+      $$(".admin-open").forEach(function (button) { button.addEventListener("click", function () {
+        if (!window.groundworkAdminAuthorized) { window.location.href = "./login.html?role=admin"; return; }
+        openModal("admin-modal");
+      }); });
       $$(".admin-action").forEach(function (button) {
         button.addEventListener("click", function () { toast(button.textContent + " is a demo control."); });
       });
@@ -528,7 +520,10 @@
       $("#export-button").addEventListener("click", function () { window.print(); });
       $("#period-select").addEventListener("change", function () { toast("Dashboard period set to " + this.value + " (sample data)."); });
       $("#spend-period").addEventListener("click", function () { toast("Showing illustrative spend for 2026."); });
-      $("#add-material").addEventListener("click", function () { toast("Material catalog editing is available in the admin prototype."); });
+      $("#add-material").addEventListener("click", function () {
+        if (!window.groundworkAdminAuthorized) { window.location.href = "./login.html?role=admin"; return; }
+        toast("Material catalog editing is available in the admin prototype.");
+      });
 
       var materialRows = $$("#material-rows tr");
       function filterMaterials() {
@@ -868,5 +863,6 @@
       }
     })();
   </script>
+  <script type="module" src="./auth-guard.js"></script>
 </body>
 </html>
